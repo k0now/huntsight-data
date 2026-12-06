@@ -1,0 +1,51 @@
+name: Update data
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      month:
+        description: "Export this month (YYYYMM) even if already published"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency: update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Published month
+        id: current
+        run: |
+          month=$(curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/data/meta.json" | jq -r .month || true)
+          echo "month=${month:-0}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install google-cloud-bigquery==3.*
+
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+
+      - name: Export
+        run: python export.py --out out --current "${{ steps.current.outputs.month }}" ${{ inputs.month && format('--month {0}', inputs.month) || '' }}
+
+      - name: Publish
+        run: |
+          [ -f out/meta.json ] || exit 0
+          cd out
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "CrUX $(jq -r .month meta.json)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" data
