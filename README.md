@@ -19,7 +19,7 @@ example.net,50
 
 Ranks are CrUX magnitude buckets: 5 = top 5M, 10 = top 10M, 50 = top 50M.
 Huntsight fetches one shard per lookup, so the site being checked is never
-sent anywhere, only the shard number it shares with about 3,000 others.
+sent anywhere, only the shard number it shares with about 4,000 others.
 
 The top 1M comes from [zakird/crux-top-lists](https://github.com/zakird/crux-top-lists).
 
